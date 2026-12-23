@@ -1,12 +1,12 @@
 {
   // 正式版：Cloudflare Workers + D1（文字資料）+ R2（照片）。
-  // 不寫 D1 編號和 R2 名稱，第一次部署時 Cloudflare 會自動建立。
+  // D1 已建在亞太區；編號不是密碼，沒有帳號權限無法使用。R2 不寫名稱，第一次部署時自動建立。
   "name": "dispatch",
   "main": "cf/worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   "preview_urls": false,
-  "d1_databases": [{ "binding": "DB" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "dispatch", "database_id": "5b05b617-d85f-4095-a075-1a3679621d6f" }],
   "r2_buckets": [{ "binding": "PHOTOS" }],
   // POLL：幾秒檢查一次新資料。PHOTO_LIMIT：照片總量上限（位元組），低於 R2 免費的 10 GB，避免收費。
   "vars": { "POLL": "15", "PHOTO_LIMIT": "9500000000" }

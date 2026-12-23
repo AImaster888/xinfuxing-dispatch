@@ -38,7 +38,7 @@ demo 的資料不會在不同手機之間同步，領班連結也不是安全管
 第一次部署：
 1. 在 Cloudflare 後台開啟 R2
 2. Workers & Pages → Create → 連接 GitHub，選這個儲存庫，專案名稱填 `dispatch`，Deploy command 用 `npx wrangler deploy`
-3. D1 和 R2 會自動建立，資料表在第一次開啟時自動建立
+3. D1 已建立（`dispatch`，亞太區），R2 會自動建立，資料表在第一次開啟時自動建立。換帳號部署時要把 `wrangler.jsonc` 的 `database_id` 換成自己的
 4. **部署好馬上開啟網址，按「建立老闆連結」**。這個按鈕只能用一次，第一個按的人就是老闆
 
 之後推送到 `main` 就會自動更新。
