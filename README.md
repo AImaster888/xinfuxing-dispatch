@@ -33,13 +33,12 @@
 demo 的資料不會在不同手機之間同步，領班連結也不是安全管控，正式版會由伺服器檢查權限。
 
 ## 正式版（Cloudflare）
-文字資料放 D1，照片放 R2，程式跑在 Workers。
+文字資料放 D1，照片放 KV（免費 1 GB，不用綁信用卡），程式跑在 Workers。空間不夠時可改用 R2，做法寫在 `wrangler.jsonc`。
 
 第一次部署：
-1. 在 Cloudflare 後台開啟 R2
-2. Workers & Pages → Create → 連接 GitHub，選這個儲存庫，專案名稱填 `dispatch`，Deploy command 用 `npx wrangler deploy`
-3. D1 已建立（`dispatch`，亞太區），R2 會自動建立，資料表在第一次開啟時自動建立。換帳號部署時要把 `wrangler.jsonc` 的 `database_id` 換成自己的
-4. **部署好馬上開啟網址，按「建立老闆連結」**。這個按鈕只能用一次，第一個按的人就是老闆
+1. Workers & Pages → Create → 連接 GitHub，選這個儲存庫，專案名稱填 `dispatch`，Deploy command 用 `npx wrangler deploy`
+2. D1（`dispatch`）和 KV（`dispatch-photos`）都已建立，資料表在第一次開啟時自動建立。換帳號部署時要把 `wrangler.jsonc` 的兩個編號換成自己的
+3. **部署好馬上開啟網址，按「建立老闆連結」**。這個按鈕只能用一次，第一個按的人就是老闆
 
 之後推送到 `main` 就會自動更新。
 
@@ -47,7 +46,7 @@ demo 的資料不會在不同手機之間同步，領班連結也不是安全管
 - 老闆連結可以派工和看所有資料，領班連結只看得到自己 45 天內的單，也只能回報
 - 停用領班或按「換新連結」，舊連結馬上失效
 - 老闆連結弄丟：到 Cloudflare 的 D1 主控台執行 `delete from links where who='admin'`，再開首頁重建
-- 照片總量到 9.5 GB 會停止上傳，避免超過 R2 免費的 10 GB
+- 照片總量到 0.9 GB 會停止上傳，避免超過 KV 免費的 1 GB
 
 ## 在自己的電腦試跑
 需要 Python 3：

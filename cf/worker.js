@@ -14,6 +14,9 @@ const SCHEMA = [
   'create table if not exists links(token text primary key, who text not null unique, at integer not null)', // who：'admin' 或領班編號
   'create table if not exists photos(id text primary key, bytes integer not null, who text not null, at integer not null)',
 ];
+// 照片空間：有接 R2 就用 R2，沒有就用 KV；換成 R2 後，KV 裡的舊照片仍然讀得到
+const photoPut = (env, id, b) => env.PHOTOS ? env.PHOTOS.put(id, b, { httpMetadata: { contentType: 'image/jpeg' } }) : env.PHOTOS_KV.put(id, b.buffer);
+const photoGet = async (env, id) => (await env.PHOTOS?.get(id))?.body ?? await env.PHOTOS_KV?.get(id, 'stream');
 let ready;
 const init = db => ready ??= db.batch(SCHEMA.map(s => db.prepare(s))).catch(e => { ready = null; throw e });
 
@@ -123,8 +126,8 @@ async function route(req, env) {
 
   let m = p.match(/^\/_blob\/([0-9a-f]{32})$/);
   if (m && get) { // 照片網址是 128 位元亂數，猜不到；拿到網址的人才看得到
-    const o = await env.PHOTOS.get(m[1]); need(o, 404, 'not_found');
-    return new Response(o.body, { headers: { ...SAFE, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } });
+    const o = await photoGet(env, m[1]); need(o, 404, 'not_found');
+    return new Response(o, { headers: { ...SAFE, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } });
   }
   if (p === '/' && get) {
     if (await db.prepare("select 1 from links where who='admin'").first()) return page('請用你的專屬連結開啟', '<p>老闆請開自己存的連結。領班請點 LINE 裡收到的連結，找不到就請老闆再傳一次。</p>');
@@ -152,7 +155,7 @@ async function route(req, env) {
     const b = new Uint8Array(await req.arrayBuffer()); need(b.length <= 6e6, 413, 'too_large'); need(b[0] === 255 && b[1] === 216 && b[2] === 255, 415, 'not_photo');
     const r = await db.prepare("update meta set n=n+?1 where k='bytes' and n+?1<=?2").bind(b.length, +env.PHOTO_LIMIT).run(); need(r.meta.changes, 507, 'quota_exceeded');
     const id = crypto.randomUUID().replaceAll('-', '');
-    try { await env.PHOTOS.put(id, b, { httpMetadata: { contentType: 'image/jpeg' } }) } catch (e) { await db.prepare("update meta set n=n-? where k='bytes'").bind(b.length).run(); throw e }
+    try { await photoPut(env, id, b) } catch (e) { await db.prepare("update meta set n=n-? where k='bytes'").bind(b.length).run(); throw e }
     await db.prepare('insert into photos values(?,?,?,?)').bind(id, b.length, me.who, Date.now()).run();
     return json({ id });
   }

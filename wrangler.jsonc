@@ -1,13 +1,14 @@
 {
-  // 正式版：Cloudflare Workers + D1（文字資料）+ R2（照片）。
-  // D1 已建在亞太區；編號不是密碼，沒有帳號權限無法使用。R2 不寫名稱，第一次部署時自動建立。
+  // 正式版：Cloudflare Workers + D1（文字資料）+ KV（照片）。
+  // D1 已建在亞太區；KV 也已建立。編號不是密碼，沒有帳號權限無法使用。
+  // 要改用 R2（10 GB）：先在後台開啟 R2，再加上 "r2_buckets": [{ "binding": "PHOTOS" }]，並把 PHOTO_LIMIT 改成 9500000000。KV 要留著，舊照片才看得到。
   "name": "dispatch",
   "main": "cf/worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   "preview_urls": false,
   "d1_databases": [{ "binding": "DB", "database_name": "dispatch", "database_id": "5b05b617-d85f-4095-a075-1a3679621d6f" }],
-  "r2_buckets": [{ "binding": "PHOTOS" }],
-  // POLL：幾秒檢查一次新資料。PHOTO_LIMIT：照片總量上限（位元組），低於 R2 免費的 10 GB，避免收費。
-  "vars": { "POLL": "15", "PHOTO_LIMIT": "9500000000" }
+  "kv_namespaces": [{ "binding": "PHOTOS_KV", "id": "984f4d531a234bad89a591c494a43fd0" }],
+  // POLL：幾秒檢查一次新資料。PHOTO_LIMIT：照片總量上限（位元組），低於 KV 免費的 1 GB。
+  "vars": { "POLL": "15", "PHOTO_LIMIT": "900000000" }
 }

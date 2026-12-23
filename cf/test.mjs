@@ -62,7 +62,7 @@ async function flow() {
     const txt = p => p.innerText('#v'), has = (p, t) => until(async () => (await txt(p)).includes(t));
     const boss = await mk({ viewport: { width: 1100, height: 900 } }); await boss.goto(U); await boss.click('#b'); await boss.waitForSelector('#nav a'); T('按一下就建立老闆連結', /\/b\/[\w-]{24}/.test(boss.url()) && await has(boss, '還沒有派工'));
     await boss.click('nav a[href="#setup"]'); await boss.fill('#s-name', 'A 工地'); await boss.fill('#s-addr', '測試路 1 號'); await boss.click('[data-a=saves]'); await has(boss, '測試路 1 號');
-    await boss.fill('#w-name', '測試領班'); await boss.selectOption('#w-trade', '水電'); await boss.click('[data-a=savew]'); T('領班旁邊有專屬連結按鈕', await until(async () => await boss.locator('[data-a=cplink]').count() === 2)); T('看得到照片用量', (await txt(boss)).includes('照片已用 0.00 GB，上限 9.5 GB'));
+    await boss.fill('#w-name', '測試領班'); await boss.selectOption('#w-trade', '水電'); await boss.click('[data-a=savew]'); T('領班旁邊有專屬連結按鈕', await until(async () => await boss.locator('[data-a=cplink]').count() === 2)); T('看得到照片用量', (await txt(boss)).includes('照片已用 0.00 GB，上限 0.9 GB'));
     if (OUT) await boss.screenshot({ path: OUT + '/c1.png', fullPage: true });
     await boss.click('nav a[href="#new"]'); await boss.fill('#said', 'A 工地，派給測試領班，水電要兩個工人，浴室做給排水配管'); await boss.click('[data-a=ai]'); await until(async () => await boss.inputValue('#f-need') === '2');
     T('口述可整理成表單', await boss.locator('[data-k=area]').first().inputValue() === '浴室'); await boss.fill('#f-time', '00:00');
