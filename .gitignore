@@ -1,0 +1,5 @@
+site/data/
+seed/
+__pycache__/
+node_modules/
+.env*

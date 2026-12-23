@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>工地派工系統架構圖</title>
+<meta name="claude:search" content="工地派工系統的架構討論稿。上半部是老闆看的今日工地導覽圖，點進任一工地可看平面圖上的編號標記、今天的施工項目、應到實到人數和負責領班；下半部是系統架構圖、每日流程、權限和資料表。內容為示範資料。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6e5df,#191b1a);--ink:light-dark(#1b2422,#eeeee8);--panel:light-dark(#fff,#262a28);--line:light-dark(#b9bab2,#4a514e);--soft:light-dark(#55605d,#b3bbb7);--teal:light-dark(#0d5752,#0b423e);--hot:light-dark(#d4460b,#ff8450);--floor:light-dark(#d3d5ce,#3d4441)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(16px,5vw,calc((100vw - 1240px)/2))}
+.top{background:var(--teal);color:#fff}
+.white{background:var(--panel)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;font-weight:900;margin:0 0 8px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;font-weight:900;margin:0 0 8px}
+h3{font-size:19px;line-height:1.3;margin:0}
+p{margin:0 0 16px;max-width:42em}
+.sum{display:flex;flex-wrap:wrap;gap:8px 36px;margin:20px 0}
+.sum b{font-size:40px;line-height:1.1;font-weight:900;margin-right:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:4px;background:transparent;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#0d5752}
+button:focus-visible{outline:3px solid #ffb48f;outline-offset:2px}
+#sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:14px;margin-top:20px}
+.site{background:var(--panel);color:var(--ink);border-radius:6px;padding:14px;display:block;text-decoration:none}
+.site:hover h3,.site:focus-visible h3{text-decoration:underline}a:focus-visible{outline:3px solid #ffb48f;outline-offset:2px}
+.site svg{width:100%;height:auto;display:block;margin-bottom:12px}
+.back{color:#fff;display:inline-flex;align-items:center;min-height:44px}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px;background:var(--panel);color:var(--ink);border-radius:6px;padding:clamp(16px,3vw,28px);margin-top:16px}
+.det svg{width:100%;height:auto;display:block}
+.num{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:16px}.num b{display:block;font-size:34px;line-height:1.15;font-weight:900}
+.work{padding:0;list-style:none;margin:8px 0 20px;display:block}.work li{display:flex;gap:10px;border:0;border-bottom:1px solid var(--line);padding:10px 0}
+.work i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--hot);color:var(--panel);font:700 16px/28px inherit;font-style:normal;text-align:center;font-weight:700}
+.site small,.note{font-size:14px;color:var(--soft)}
+.st{font-weight:700}.bad{color:var(--hot)}
+.top .note{color:#d5e6e3;margin:14px 0 0}
+.scroll{overflow-x:auto}
+figure{margin:20px 0 0}figure svg{width:100%;min-width:700px;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:12px}
+ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:18px 20px}
+ol li{border-top:4px solid var(--teal);padding-top:10px}
+ol b{display:block;font-size:19px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:36px 48px}
+@media(max-width:600px){table{font-size:14px}}
+</style></head><body>
+<section class="band top">
+<div id="list">
+<h1>今日工地導覽圖</h1>
+<p>點任一個工地，看今天在做什麼、應到幾個、實到幾個、領班是誰。有狀況的排最前面。</p>
+<div class="sum" id="sum"></div>
+<div class="btns" id="btns"></div>
+<div id="sites"></div>
+</div>
+<div id="one" hidden></div>
+<p class="note">工地、姓名、人數和平面圖都是示範資料。實際使用時，底圖換成你們上傳的平面圖或現場照片。</p>
+</section>
+<section class="band white">
+<h2>系統架構：三種人，共用一份資料</h2>
+<p>派工、點名、導覽圖都讀寫同一個資料庫，所以現場一點名，老闆的畫面就會跟著更新。</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 960 470" role="img" aria-label="派工人員經派工後台把資料存進資料庫，老闆從導覽圖讀取，後端程式透過 LINE 發單給現場負責人並收回點名結果" font-size="15" fill="currentColor">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="20" width="200" height="90" rx="45"/><rect x="20" y="180" width="200" height="90" rx="45"/><rect x="20" y="360" width="200" height="90" rx="45"/>
+<rect x="360" y="20" width="240" height="90" rx="4"/><rect x="360" y="360" width="240" height="90" rx="4"/><rect x="730" y="360" width="210" height="90" rx="4"/></g>
+<rect x="360" y="180" width="240" height="90" rx="4" fill="var(--hot)" fill-opacity=".14" stroke="var(--hot)" stroke-width="3"/>
+<rect x="730" y="20" width="210" height="250" rx="4" fill="#0d5752"/>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a)">
+<path d="M222 65H356" marker-end="url(#a)"/><path d="M602 65H726" marker-end="url(#a)"/><path d="M728 225H604" marker-end="url(#a)"/><path d="M358 225H224" marker-end="url(#a)"/><path d="M790 272V356" marker-end="url(#a)"/><path d="M880 358V274" marker-end="url(#a)"/><path d="M728 390H604" marker-end="url(#a)"/><path d="M602 424H726" marker-end="url(#a)"/><path d="M358 390H224" marker-end="url(#a)"/><path d="M222 424H356" marker-end="url(#a)"/></g>
+<g text-anchor="middle"><g font-size="19" font-weight="700">
+<text x="120" y="60">派工人員</text><text x="120" y="220">老闆</text><text x="120" y="400">現場負責人</text><text x="480" y="60">派工後台</text><text x="480" y="220">今日導覽圖</text><text x="480" y="400">LINE 官方帳號</text><text x="835" y="400">後端程式</text><text x="835" y="60" fill="#fff">Supabase 資料庫</text></g>
+<text x="120" y="85">排工、調人</text><text x="120" y="245">看全部工地</text><text x="120" y="425">每張單當天指定</text><text x="480" y="85">網頁，手機可用</text><text x="480" y="245">網頁，只看不改</text><text x="480" y="425">派工單、點名頁</text><text x="835" y="425">發送、提醒、回寫</text>
+<g fill="#fff"><text x="835" y="100">工地</text><text x="835" y="128">工人</text><text x="835" y="156">派工單</text><text x="835" y="184">施工項目</text><text x="835" y="212">出勤</text><text x="835" y="240">照片</text></g>
+<text x="289" y="54">開派工單</text><text x="664" y="54">存單和照片</text><text x="666" y="214">即時讀取</text><text x="291" y="214">查看進度</text><text x="666" y="380">發單、提醒</text><text x="664" y="446">回覆、點名</text><text x="291" y="380">收派工單</text><text x="289" y="446">點名、拍照</text></g>
+<text x="780" y="320" text-anchor="end">今日派工</text><text x="890" y="320">結果</text>
+</svg></div><figcaption>橘框是老闆看的導覽圖。後端程式和資料庫都放在 Supabase，不用 n8n。手機上可左右滑動看完整張圖。</figcaption></figure>
+</section>
+<section class="band">
+<h2>一天怎麼跑</h2>
+<ol>
+<li><b>前一天</b>派工人員複製舊單、改人數和施工項目，附上照片後一次發出。</li>
+<li><b>收單</b>現場負責人在 LINE 按「收到」或「人數不足」；不足就通知派工人員調人。</li>
+<li><b>早上到場</b>現場負責人勾選到場的人，並拍一張現場合照。</li>
+<li><b>逾時未點名</b>系統先提醒現場負責人，再通知派工人員。</li>
+<li><b>整天</b>老闆隨時打開導覽圖，點進工地看施工位置、項目、人數和領班。</li>
+</ol></section>
+<section class="band white"><div class="two">
+<div><h2>誰能做什麼</h2><table><thead><tr><th>角色</th><th>看得到</th><th>可以做</th></tr></thead><tbody>
+<tr><td>老闆</td><td>全部工地</td><td>查看、搜尋</td></tr>
+<tr><td>派工人員</td><td>全部工地</td><td>開單、改單、調人、搜尋</td></tr>
+<tr><td>現場負責人</td><td>自己當天的單</td><td>回覆、點名、拍照</td></tr></tbody></table></div>
+<div><h2>資料怎麼存</h2><table><thead><tr><th>資料表</th><th>主要內容</th></tr></thead><tbody>
+<tr><td>工地</td><td>名稱、地址、定位、底圖（平面圖或照片）、是否封存</td></tr>
+<tr><td>工人</td><td>姓名、工種、電話、LINE 是否綁定、可否當負責人</td></tr>
+<tr><td>派工單</td><td>日期、工地、工種、人數、負責人、代理點名人</td></tr>
+<tr><td>施工項目</td><td>屬於哪張單、施工區域、圖上的標記位置、說明、照片、是否完成</td></tr>
+<tr><td>出勤</td><td>誰、有沒有來、到場時間、誰點的名</td></tr></tbody></table></div>
+</div></section>
+<script>{
+// rooms: [名稱,x,y,寬,高]；w: [施工項目, 第幾個區域]；crew: 1 到場、0 未到；done=0 表示尚未點名
+const S=[
+{id:'a',n:'A 工地',k:'住宅大樓',t:'模板',boss:'王志明',done:1,rooms:[['東側牆',270,20,110,220],['柱區',20,20,110,220],['中庭',130,20,140,220]],w:[['牆模組立',0],['柱模拆除',1]],crew:[['王志明',1],['李文雄',1],['張家豪',1],['吳建宏',1]]},
+{id:'b',n:'B 工地',k:'室內裝修',t:'水電',boss:'陳俊傑',done:1,rooms:[['客廳',20,20,210,130],['主臥',230,20,150,130],['廚房',20,150,120,90],['浴室',140,150,90,90],['次臥',230,150,150,90]],w:[['給排水配管',3],['插座迴路配線',2]],crew:[['陳俊傑',1],['周志偉',1]]},
+{id:'c',n:'C 工地',k:'廠房',t:'鋼筋',boss:'林國華',done:1,rooms:[['機房',20,20,100,100],['倉儲區',20,120,100,120],['作業區',120,20,260,220]],w:[['樓板鋼筋綁紮',2]],crew:[['林國華',1],['蔡明宏',1],['許文彬',1],['鄭志強',0],['謝宗翰',0]]},
+{id:'d',n:'D 工地',k:'透天厝',t:'泥作',boss:'黃金水',done:1,rooms:[['前院',20,20,80,220],['屋內',100,20,200,220],['後牆',300,20,80,220]],w:[['外牆打底粉光',2]],crew:[['黃金水',1],['劉永福',1],['曾俊賢',1]]},
+{id:'e',n:'E 工地',k:'店面',t:'防水',boss:'王志明',done:0,rooms:[['營業區',20,20,240,220],['廚房',260,20,120,120],['廁所',260,140,120,100]],w:[['地坪防水塗布',1],['牆面防水塗布',2]],crew:[['郭家銘',0],['洪志成',0],['邱文德',0]]},
+{id:'f',n:'F 工地',k:'辦公室',t:'油漆',boss:'吳宗翰',done:1,rooms:[['會議室',20,20,130,110],['主管室',20,130,130,110],['開放辦公區',150,20,230,220]],w:[['牆面批土',0],['天花板面漆',2]],crew:[['吳宗翰',1],['江志豪',1],['何建良',1],['羅文傑',1]]},
+{id:'g',n:'G 工地',k:'道路',t:'管線',boss:'蔡財源',done:1,rooms:[['北段',20,80,120,100],['中段',140,80,120,100],['南段',260,80,120,100]],w:[['排水管埋設',1]],crew:[['蔡財源',1],['高志遠',1],['潘俊宏',1],['簡文祥',1]]}];
+for(const s of S){s.need=s.crew.length;s.got=s.done?s.crew.filter(c=>c[1]).length:null}
+const st=s=>s.got===null?1:s.got<s.need?0:2, L=['缺工','未點名','到齊'];
+S.sort((a,b)=>st(a)-st(b));
+const $=i=>document.getElementById(i);
+const msg=s=>`<div class="st ${st(s)<2?'bad':''}">${['缺 '+(s.need-s.got)+' 人','尚未點名','人員到齊'][st(s)]}</div>`;
+const plan=s=>`<svg viewBox="0 0 400 260" role="img" aria-label="${s.n}施工位置：${s.w.map(w=>s.rooms[w[1]][0]+w[0]).join('、')}">`+s.rooms.map(([n,x,y,w,h],i)=>{const k=s.w.findIndex(q=>q[1]===i),cx=x+w/2,cy=y+h/2;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--floor)" stroke="var(--ink)" stroke-width="3"/>`+(k<0?'':`<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" fill="var(--hot)" fill-opacity=".25"/><circle cx="${cx}" cy="${cy-14}" r="17" fill="var(--hot)"/><text x="${cx}" y="${cy-7}" text-anchor="middle" font-size="19" font-weight="700" fill="var(--panel)">${k+1}</text>`)+`<text x="${cx}" y="${cy+(k<0?6:24)}" text-anchor="middle" font-size="17" fill="var(--ink)">${n}</text>`}).join('')+'</svg>';
+let cur=-1;
+const draw=()=>{
+$('btns').innerHTML=['全部',...L].map((l,i)=>`<button id="f${i}" data-i="${i-1}" aria-pressed="${cur===i-1}">${l} ${i?S.filter(s=>st(s)===i-1).length:S.length}</button>`).join('');
+$('sites').innerHTML=S.filter(s=>cur<0||st(s)===cur).map(s=>`<a class="site" href="#site-${s.id}">${plan(s)}<h3>${s.n}・${s.t}</h3>${msg(s)}<div>應到 ${s.need} 人，${s.done?`實到 ${s.got} 人`:'實到未知'}</div><div>領班：${s.boss}</div></a>`).join('')};
+const names=(s,v)=>s.crew.filter(c=>c[1]===v).map(c=>c[0]).join('、');
+const route=first=>{const s=S.find(s=>'#site-'+s.id===location.hash);$('list').hidden=!!s;$('one').hidden=!s;
+if(s)$('one').innerHTML=`<a class="back" href="#all">← 回全部工地</a><h1>${s.n}</h1><div>${s.k}・${s.t}</div><div class="det"><div>${plan(s)}</div><div>${msg(s)}<div class="num"><div><b>${s.need}</b>應到</div><div><b>${s.got??'–'}</b>實到</div><div><b>${s.boss}</b>負責領班</div></div><h3>今天在做什麼</h3><ol class="work">${s.w.map((w,i)=>`<li><i>${i+1}</i><span>${s.rooms[w[1]][0]}：${w[0]}</span></li>`).join('')}</ol>${s.done?`<h3>出勤名單</h3><div>到場：${names(s,1)}</div>${st(s)?'':`<div class="bad">未到：${names(s,0)}</div>`}`:`<h3>派工名單</h3><div>${names(s,0)}</div>`}</div></div>`;
+if(!first)scrollTo(0,0)};
+const add=k=>S.reduce((a,s)=>a+(s[k]||0),0);
+$('sum').innerHTML=[[S.length,'個工地施工中'],[add('got'),`人已到場，應到 ${add('need')} 人`],[S.filter(s=>st(s)<2).length,'個工地要留意']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+$('btns').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;draw();$('f'+(cur+1)).focus()}};
+addEventListener('hashchange',()=>route());
+draw();route(true);
+}</script></body></html>
