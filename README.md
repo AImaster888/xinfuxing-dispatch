@@ -16,7 +16,17 @@
 | `app/index.html` | 系統畫面 |
 | `site/server.py` | 本機測試網站（SQLite 加照片資料夾） |
 | `site/test.js` | 老闆和領班同時操作的完整測試 |
+| `docs/index.html`、`docs/demo/` | 不用登入的 demo 網站，資料只存在使用者的瀏覽器 |
+| `site/build.py` | 由 `app/index.html` 產生 demo 網站，改完畫面要執行一次 |
+| `site/test-demo.js` | demo 網站的測試 |
 | `docs/architecture.html` | 初期架構討論稿，部分內容已調整 |
+
+## Demo 網站
+開啟 GitHub Pages（Settings → Pages，Branch 選 `main`、資料夾選 `/docs`）後：
+- 老闆畫面：https://aimaster888.github.io/xinfuxing-dispatch/
+- 領班畫面：https://aimaster888.github.io/xinfuxing-dispatch/?lead=cjj
+
+demo 的資料不會在不同手機之間同步，領班連結也不是安全管控，正式版會由伺服器檢查權限。
 
 ## 在自己的電腦試跑
 需要 Python 3：

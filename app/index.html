@@ -8,6 +8,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header:has(nav[hidden]){padding-bottom:16px}
 header{background:var(--teal);color:#fff;padding:18px max(16px,calc((100vw - 1100px)/2)) 0}
 header b{font-size:26px;font-weight:900;line-height:1.2}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:12px;max-width:640px}
@@ -82,7 +83,8 @@ const all=k=>Object.values(C[k]);
 const site=i=>C.sites[i]?.name||'（已刪除的工地）',who=i=>C.workers[i]?.name||'（未指定）';
 const items=o=>Object.entries(o.items||{}).map(([id,x])=>({id,...x})).sort((a,b)=>a.o-b.o);
 const day=d=>all('orders').filter(o=>o.date===d);
-const img=i=>'/_blob/'+encodeURIComponent(i);
+const img=i=>window.DISPATCH?.img?esc(window.DISPATCH.img(i)):'/_blob/'+encodeURIComponent(i);
+const ONE=new URLSearchParams(location.search).get('lead'); // 領班專屬連結：只顯示領班畫面
 const say=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>t.hidden=true,3800)};
 const err=e=>({quota_exceeded:'儲存空間滿了，請先刪除舊資料',invalid_argument:'沒有存檔：你可能沒有編輯權限',resource_exhausted:'操作太快，請等幾秒再試'}[e?.code]||'沒有存成功，請檢查網路再試一次');
 const save=async(fn,ok)=>{if(!db){say('目前連不上資料庫，無法儲存');return false}if(busy)return false;busy=true;try{await fn();if(ok)say(ok);return true}catch(e){say(err(e));return false}finally{busy=false}};
@@ -173,7 +175,7 @@ new(){F??=blank();const w=act('workers').filter(x=>x.lead||x.id===F.leadId).map(
 return `<h1>${F.id?'修改派工單':'新增派工'}</h1>
 <div class="card"><h3>用講的</h3><p class="s">講日期、工地、派給哪位領班、要幾個工人和要做什麼。工人由領班自己安排。${mic?'':'點一下文字框，按手機鍵盤上的麥克風就能說話。'}</p>
 <label>派工內容<textarea id="said" placeholder="例如：明天早上七點半，B 工地，派給陳俊傑，水電要兩個工人，浴室做給排水配管，廚房配插座">${esc(said)}</textarea></label>
-<div class="row">${mic?`<button data-a="mic">${listening?'停止錄音':'開始說話'}</button>`:''}<button class="p" data-a="ai" ${ai?'':'disabled'}>整理成派工單</button>${ai?'':'<small>這裡無法使用 AI 整理，請直接填下面表單。</small>'}</div></div>
+<div class="row">${mic?`<button data-a="mic">${listening?'停止錄音':'開始說話'}</button>`:''}<button class="p" data-a="ai" ${ai?'':'disabled'}>整理成派工單</button>${ai?'':'<small>這裡無法使用 AI 整理，請直接填下面表單。</small>'}${window.DISPATCH?.aiNote?`<small>${esc(window.DISPATCH.aiNote)}</small>`:''}</div></div>
 ${F.miss.length?`<div class="warn"><b>請補上或確認：</b>${esc(F.miss.join('、'))}</div>`:''}
 <div class="card"><div class="f2">
 <label>日期<input type="date" id="f-date" data-f="date" value="${esc(F.date)}"></label><label>到場時間<input type="time" id="f-time" data-f="time" value="${esc(F.time)}"></label>
@@ -188,9 +190,10 @@ ${x.photo?`<div class="ph"><img src="${img(x.photo)}" alt="施作位置照片"><
 <h2>注意事項</h2><label class="s">安全、工具、材料（可不填）<textarea id="f-note" data-f="note">${esc(F.note)}</textarea></label></div>
 <div class="row"><button class="p" data-a="post">確認發送</button><button data-a="draft">先存草稿</button><button data-a="clear">清空重填</button></div>`},
 lead(){const ids=new Set(all('orders').map(o=>o.leadId)),w=act('workers').filter(x=>x.lead||ids.has(x.id)),l=day(D).filter(o=>o.leadId===ME&&o.status!=='draft').sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));
+if(ONE&&!C.workers[ONE])return '<p class="ask">這個連結不能用了，請跟老闆要新的連結。</p>';
 if(!ME||!C.workers[ME])return `<h1>你是哪位領班？</h1><div class="wz">${w.map(x=>`<button class="big" data-a="iam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')||'<p>還沒有領班資料，請到「資料」新增。</p>'}</div>`;
 const o=l.find(x=>x.id===OP)||l.find(x=>step(x)[0]!=='end')||l[0];
-return `<h1>${esc(who(ME))}</h1><div class="row"><button data-a="iam" data-id="">換人</button></div>${dates()}
+return `<h1>${esc(who(ME))}</h1>${ONE?'':'<div class="row"><button data-a="iam" data-id="">換人</button></div>'}${dates()}
 ${l.length>1?`<div class="row">${l.map(x=>`<button data-a="pick" data-id="${esc(x.id)}" class="${x===o?'p':''}" aria-pressed="${x===o}">${esc(site(x.siteId))}${step(x)[0]==='end'?'（完成）':''}</button>`).join('')}</div>`:''}
 ${o?wizard(o)+`<div class="wz row"><button data-a="more" data-id="${esc(o.id)}">${MORE===o.id?'收起':'修改已回報的資料'}</button></div>${MORE===o.id?form(o):''}`:'<p class="ask">這天沒有派給你的工作</p>'}`},
 search(){return `<h1>搜尋派工紀錄</h1><label>工地、工種、領班、工人或施工項目<input id="q" type="search" value="${esc(Q.q)}" placeholder="例如：陳俊傑"></label><div class="f2" style="margin-top:12px"><label>從<input type="date" id="qa" value="${Q.a}"></label><label>到<input type="date" id="qb" value="${Q.b}"></label></div><div id="res" style="margin-top:18px">${res()}</div>`},
@@ -206,11 +209,11 @@ ws=q?all('workers').filter(w=>w.lead&&w.name.toLowerCase().includes(q)):[];
 return ws.map(w=>`<div class="card"><h3>${esc(w.name)}</h3>這段期間帶班 ${new Set(inr.filter(o=>o.leadId===w.id).map(o=>o.date)).size} 天，共 ${inr.filter(o=>o.leadId===w.id).length} 張派工單</div>`).join('')+`<p>找到 ${l.length} 張派工單${l.length>100?'，先顯示最近 100 張':''}</p><div class="grid">${l.slice(0,100).map(o=>`<a class="card" href="#o-${esc(o.id)}"><b>${nice(o.date)}</b><h3>${esc(site(o.siteId))}・${esc(o.trade)}</h3>${badge(o)}<div>${esc(items(o).map(x=>(x.area||'')+x.text).join('、'))}</div><div>領班：${esc(who(o.leadId))}</div></a>`).join('')}</div>`};
 
 const tabs=[['map','今日'],['new','派工'],['lead','領班'],['search','搜尋'],['setup','資料']];
-const cur=()=>{const h=location.hash.slice(1);return /^[os]-/.test(h)?[h[0],h.slice(2)]:[V[h]&&h.length>1?h:'map']};
+const cur=()=>{if(ONE)return['lead'];const h=location.hash.slice(1);return /^[os]-/.test(h)?[h[0],h.slice(2)]:[V[h]&&h.length>1?h:'map']};
 let later=false;
 const draw=(force)=>{if(!force&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&v.contains(document.activeElement)&&document.activeElement.type!=='checkbox'){later=true;return}later=false;
 const[k,a]=cur(),f=document.activeElement?.id;
-$('nav').innerHTML=tabs.map(([i,n])=>`<a href="#${i}" ${k===i||(k==='o'||k==='s')&&i==='map'?'aria-current="page"':''}>${n}</a>`).join('');
+$('nav').hidden=!!ONE;if(ONE)ME=ONE;$('nav').innerHTML=tabs.map(([i,n])=>`<a href="#${i}" ${k===i||(k==='o'||k==='s')&&i==='map'?'aria-current="page"':''}>${n}</a>`).join('');
 const ready=got.sites&&got.workers&&got.orders;
 v.innerHTML=(note?`<div class="warn">${esc(note)}</div>`:'')+(ready?V[k](a):note?'':'<p>載入派工資料中…</p>');
 for(const i in T){const e=$(i);if(e)e.value=T[i]}
