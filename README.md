@@ -22,7 +22,7 @@
 | `docs/architecture.html` | 初期架構討論稿，部分內容已調整 |
 
 ## Demo 網站
-開啟 GitHub Pages（Settings → Pages，Branch 選 `main`、資料夾選 `/docs`）後：
+已用 GitHub Pages 上線（Branch `main`、資料夾 `/(root)`），根目錄的 `index.html` 會自動轉到 `docs/`：
 - 老闆畫面：https://aimaster888.github.io/xinfuxing-dispatch/
 - 領班畫面：https://aimaster888.github.io/xinfuxing-dispatch/?lead=cjj
 
