@@ -20,9 +20,9 @@ const D8=n=>day(n);await boss.locator('[data-a=ed][data-k=sites]').filter({hasTe
 const one=async(n,f)=>{await boss.locator('.item',{hasText:n}).locator('[data-a=ed]').click();for(const k in f)await boss.fill('#s-'+k,f[k]);await boss.click('[data-a=saves]');await w(300)};
 await one('板橋老屋',{start:D8(5),end:D8(1)});T('完工日早於開工日會擋下',!Object.values(await all()).some(v=>v.start===D8(5)));
 await boss.fill('#s-start',D8(-30));await boss.fill('#s-end',D8(-2));await boss.click('[data-a=saves]');await w(300);
-await one('信義辦公室',{start:D8(-9),end:D8(10),team:'工地主任 測試員',intro:'測試簡介'});
-{const v=Object.values(await all()).find(v=>v.name==='信義辦公室');T('營造廠預設帶入新福星營造',v.builder==='新福星營造'&&v.addr.includes('信義路'),JSON.stringify(v))}
-await boss.locator('.item',{hasText:'信義辦公室'}).locator('a').click();await boss.waitForSelector('.bar');const S1=await txt(boss);T('工地介紹頁顯示工期和簡介',['剩 10 天','共 20 天','50%','工地主任 測試員','測試簡介','新福星營造'].every(t=>S1.includes(t)),S1);await boss.screenshot({path:OUT+'/site.png',fullPage:true});
+await one('信義辦公室',{start:D8(-9),end:D8(10),builder:'測試營造',team:'工地主任 測試員',intro:'測試簡介'});
+{const v=Object.values(await all()).find(v=>v.name==='信義辦公室');T('營造廠可填寫並存檔',v.builder==='測試營造'&&v.addr.includes('信義路'),JSON.stringify(v))}
+await boss.locator('.item',{hasText:'信義辦公室'}).locator('a').click();await boss.waitForSelector('.bar');const S1=await txt(boss);T('工地介紹頁顯示工期和簡介',['剩 10 天','共 20 天','50%','工地主任 測試員','測試簡介','測試營造'].every(t=>S1.includes(t)),S1);await boss.screenshot({path:OUT+'/site.png',fullPage:true});
 await boss.click('[data-a=ed]');await w(200);T('介紹頁可直接修改',await boss.inputValue('#s-name')==='信義辦公室');await boss.screenshot({path:OUT+'/form.png'});await boss.click('[data-a=saves]');await w(300);
 await boss.locator('.item',{hasText:'板橋老屋'}).locator('a').click();await w(200);T('超過工期會標示',(await txt(boss)).includes('超過工期 2 天'));
 await go(boss,'new');await boss.click('[data-a=post]');T('沒填完不能發送',(await txt(boss)).includes('請補上')&&Object.keys(await all()).length===5);

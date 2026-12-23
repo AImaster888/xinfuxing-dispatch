@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>新福星營造工地派工系統</title>
-<meta name="claude:search" content="新福星營造工地派工系統第一版。首頁是老闆的今日儀表板，用紅黃綠燈顯示各工地有沒有異常，領班逾時沒回報就亮紅燈。老闆用表單或語音派工給領班；領班回報人數並上傳施工前和完工後照片。每個工地有簡介頁，列出營造廠、工期進度、成員和派工紀錄。也可搜尋紀錄、管理工地與領班。墨綠底。">
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>工地派工系統</title>
+<meta name="claude:search" content="工地派工系統第一版。首頁是老闆的今日儀表板，用紅黃綠燈顯示各工地有沒有異常，領班逾時沒回報就亮紅燈。老闆用表單或語音派工給領班；領班回報人數並上傳施工前和完工後照片。每個工地有簡介頁，列出營造廠、工期進度、成員和派工紀錄。也可搜尋紀錄、管理工地與領班。墨綠底。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -55,7 +55,7 @@ dl{display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px 12px;margin:0}dt
 #toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-weight:500;z-index:9}
 @media(max-width:480px){nav a{font-size:15px}h1{font-size:28px}}
 </style></head><body>
-<header><b>新福星營造工地派工系統</b><nav id="nav"></nav></header>
+<header><b>工地派工系統</b><nav id="nav"></nav></header>
 <main id="v"><p>載入派工資料中…</p></main>
 <dialog id="dlg" aria-label="標註照片"><canvas id="cv"></canvas>
 <div class="row"><button id="mDraw" aria-pressed="true" class="p">畫圈</button><button id="mText">放文字</button><button id="undo">復原</button></div>
@@ -169,7 +169,7 @@ ${l.map(o=>{const id=esc(o.id);return `<div class="card"><h3>${esc(site(o.siteId
 search(){return `<h1>搜尋派工紀錄</h1><label>工地、工種、領班、工人或施工項目<input id="q" type="search" value="${esc(Q.q)}" placeholder="例如：陳俊傑"></label><div class="f2" style="margin-top:12px"><label>從<input type="date" id="qa" value="${Q.a}"></label><label>到<input type="date" id="qb" value="${Q.b}"></label></div><div id="res" style="margin-top:18px">${res()}</div>`},
 setup(){const e=E||{},z=e.k==='sites'?e:{};return `<h1>工地與領班</h1><p>工地完工或領班離開時，改成停用。舊紀錄仍然查得到。</p>
 <div class="card"><h3>${e.k==='sites'?'修改工地':'新增工地'}</h3><div class="f2"><label>工地名稱<input id="s-name" value="${esc(e.k==='sites'?e.name:'')}"></label><label>地址<input id="s-addr" value="${esc(z.addr)}"></label></div>
-<h2>工地介紹（都可以不填）</h2><div class="f2"><label>營造廠<input id="s-builder" value="${esc(z.id?z.builder:'新福星營造')}"></label><label>類型<select id="s-kind">${opt(KD.map(x=>[x,x]),z.kind,'選擇類型')}</select></label><label>開工日<input type="date" id="s-start" value="${esc(z.start)}"></label><label>預計完工日<input type="date" id="s-end" value="${esc(z.end)}"></label></div>
+<h2>工地介紹（都可以不填）</h2><div class="f2"><label>營造廠<input id="s-builder" value="${esc(z.builder)}"></label><label>類型<select id="s-kind">${opt(KD.map(x=>[x,x]),z.kind,'選擇類型')}</select></label><label>開工日<input type="date" id="s-start" value="${esc(z.start)}"></label><label>預計完工日<input type="date" id="s-end" value="${esc(z.end)}"></label></div>
 <label style="margin-top:12px">工地成員<textarea id="s-team" placeholder="例如：工地主任、監工">${esc(z.team)}</textarea></label><label style="margin-top:12px">簡介<textarea id="s-intro" placeholder="例如：地上 5 層住宅，目前做室內裝修">${esc(z.intro)}</textarea></label><div class="row"><button class="p" data-a="saves">儲存工地</button></div>
 ${all('sites').sort((a,b)=>!!a.off-!!b.off||a.name.localeCompare(b.name)).map(x=>`<div class="item"><b>${esc(x.name)}</b>${x.off?'（已停用）':''} <small>${esc([x.builder,x.addr,term(x)?.[1]].filter(Boolean).join('・')||'還沒填介紹')}</small><div class="row"><a class="b" href="#s-${esc(x.id)}">查看</a><button data-a="ed" data-k="sites" data-id="${esc(x.id)}">修改</button><button data-a="off" data-k="sites" data-id="${esc(x.id)}">${x.off?'恢復':'停用'}</button></div></div>`).join('')}</div>
 <div class="card"><h3>${e.k==='workers'?'修改領班':'新增領班'}</h3><div class="f2"><label>全名<input id="w-name" value="${esc(e.k==='workers'?e.name:'')}"></label><label>工種<select id="w-trade">${opt(TR.map(x=>[x,x]),e.k==='workers'?e.trade:'','選擇工種')}</select></label><label>電話<input type="tel" id="w-phone" value="${esc(e.k==='workers'?e.phone:'')}"></label></div><div class="row"><button class="p" data-a="savew">儲存領班</button></div>
