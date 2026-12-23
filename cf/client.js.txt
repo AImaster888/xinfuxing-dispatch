@@ -1,0 +1,21 @@
+// 正式版資料層：把畫面接到伺服器（D1、R2），定時更新
+{const [,ROLE,KEY]=location.pathname.split('/'),B=window.BOOT,L=[];let M={},rev=0,links={},used=0,run=null,fails=0,again=false;
+const call=async(p,o={})=>{const r=await fetch(p,{...o,headers:{Authorization:'Bearer '+KEY}});if(r.status===401){location.reload();throw{code:'unauthorized'}}
+if(!r.ok)throw Object.assign(Error({507:'照片空間滿了，請告訴老闆',413:'照片太大',415:'這不是照片'}[r.status]||'請再試一次'),{code:(await r.json().catch(()=>({}))).code});return r.json()};
+const snap=k=>({docs:Object.keys(M).filter(p=>p.startsWith(k+'/')).map(p=>({id:p.slice(k.length+1),data:()=>M[p]})),metadata:{fromCache:false}});
+const bar=on=>{let d=document.getElementById('offbar');if(!on)return d?.remove();if(d)return;d=document.createElement('div');d.id='offbar';d.setAttribute('role','alert');d.style.cssText='background:#f2b600;color:#1b2422;padding:8px 16px;font-weight:700';d.textContent='目前連不上網路，畫面可能不是最新的';document.body.prepend(d)};
+const once=async()=>{try{const r=await call('/api/all?since='+rev);fails=0;bar(false);if(!r.docs)return;
+if(r.full)M=r.docs;else for(const p in r.docs)r.docs[p]?M[p]=r.docs[p]:delete M[p];rev=r.rev;if(r.links){links=r.links;used=r.used}L.forEach(([k,f])=>f(snap(k)))}catch(e){if(++fails>1)bar(true)}};
+// 同時只跑一個；進行中又有人要更新，就再跑一次，確保拿到自己剛存的資料
+const pull=()=>{if(run){again=true;return run}return run=(async()=>{do{again=false;await once()}while(again)})().finally(()=>run=null)};
+const write=async(op,path,data)=>{await call('/api/doc',{method:'POST',body:JSON.stringify({op,path,data})});await pull()};
+const col=k=>({orderBy(){return this},limit(){return this},onSnapshot(f){L.push([k,f]);rev?f(snap(k)):pull()}});
+const X=window.dispatchExtra,names=k=>Object.keys(M).filter(p=>p.startsWith(k)&&!M[p].off).map(p=>M[p].name);
+const N={db:{collection:col,doc:p=>({set:d=>write('set',p,d),update:d=>write('update',p,d),delete:()=>write('delete',p)})},assets:{upload:b=>call('/_blob',{method:'POST',body:b})},
+sample:{json:async p=>X.parse(X.said(p),names('sites/'),names('workers/'))},dictation:X.dictation};
+const url=t=>location.origin+'/l/'+t;
+window.DISPATCH={one:B.lead,aiNote:'用關鍵字整理，發送前請再看一次。',link:id=>links[id]?url(links[id]):'',boss:()=>location.href.split('#')[0],
+renew:async id=>{const{token}=await call('/api/link',{method:'POST',body:JSON.stringify({who:id})});if(id==='admin')location.replace('/b/'+token);else await pull()},
+space:()=>`照片已用 ${(used/1e9).toFixed(2)} GB，上限 ${(B.limit/1e9).toFixed(1)} GB`};
+window.claude={use:async n=>N[n]||null};
+setInterval(()=>document.hidden||pull(),B.poll*1000);document.addEventListener('visibilitychange',()=>document.hidden||pull());addEventListener('online',pull)}
