@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>工地派工系統</title>
-<meta name="claude:search" content="工地派工系統第一版。首頁是老闆的今日儀表板，用紅黃綠燈顯示各工地有沒有異常，領班逾時沒回報就亮紅燈。老闆用表單或語音派工給領班；領班回報人數並上傳施工前和完工後照片。每個工地有簡介頁，列出營造廠、工期進度、成員和派工紀錄。也可搜尋紀錄、管理工地與領班。墨綠底。">
+<meta name="claude:search" content="工地派工系統第一版。首頁是老闆的今日儀表板，用紅黃綠燈顯示各工地有沒有異常，領班逾時沒回報就亮紅燈。老闆用表單或語音派工給領班；領班頁一次只問一件事，用大按鈕回報人數並拍施工前和完工後照片。每個工地有簡介頁，列出營造廠、工期進度、成員和派工紀錄。也可搜尋紀錄、管理工地與領班。墨綠底。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -47,6 +47,9 @@ canvas{display:block;max-width:100%;max-height:60vh;margin:0 auto 10px;touch-act
 .lamp{display:inline-block;width:18px;height:18px;border-radius:50%;flex:none;background:#8a908d}.lights .lamp{width:30px;height:30px}
 .lamp.r{background:#e0261b;box-shadow:0 0 0 4px #e0261b40}.lamp.y{background:#f2b600}.lamp.g{background:#1f9d4d}
 .bar{height:14px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--btn)}.bar .r{background:#e0261b}
+.ask{font-size:28px;font-weight:900;line-height:1.3;margin:18px 0 4px}.big{width:100%;min-height:84px;font-size:26px;margin-top:12px;border-width:2px;border-radius:10px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.pad button{min-height:76px;font-size:30px;border-width:2px;border-radius:10px}
+.wz{max-width:560px}.wz .ph{grid-template-columns:minmax(0,1fr)}.wz .what{font-size:21px;font-weight:700}
 dl{display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px 12px;margin:0}dt{color:var(--soft)}dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .head{display:flex;gap:10px;align-items:center}
 .al{color:light-dark(#b81b12,#ff8a80);font-weight:700;margin:6px 0;padding:0;list-style:none}
@@ -123,6 +126,31 @@ const opt=(l,s,e)=>`<option value="">${e}</option>`+l.map(([i,n])=>`<option valu
 const act=k=>all(k).filter(x=>!x.off).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'));
 const clash=()=>F.siteId&&day(F.date).some(o=>o.id!==F.id&&o.siteId===F.siteId)?[`${site(F.siteId)} 當天已經有派工單`]:[];
 
+// 領班頁：一次只問一件事
+let OP='',MORE='',NO='',SK={};
+const step=o=>{const i=items(o),q=i.find(x=>x.ask);if(q)return['ask',q];if(NO===o.id)return['short'];if(o.got==null){if(o.status==='sent')return['ack'];if(Date.now()<start0(o)-120*MIN&&!SK[o.id])return['wait'];return['num']}
+const nx=k=>{const m=i.filter(x=>!x[k]&&(k==='before'?!x.after&&x.state!=='stuck':x.state!=='stuck'));return m.sort((a,b)=>(SK[k+o.id+a.id]||0)-(SK[k+o.id+b.id]||0)||a.o-b.o)};
+const b=nx('before');if(b.length)return['before',b[0],b.length];const a=nx('after');return a.length?['after',a[0],a.length]:['end']};
+const pad=(o,a)=>`<div class="pad">${Array.from({length:Math.min(30,Math.max(9,o.need+3))},(_,i)=>i+1).map(n=>`<button data-a="${a}" data-id="${esc(o.id)}" data-n="${n}" class="${a==='num'&&n===o.need?'p':''}">${n}</button>`).join('')}<button data-a="${a}" data-id="${esc(o.id)}" data-n="0">0</button></div>`;
+const wizard=o=>{const[k,x,n]=step(o),id=esc(o.id),nm=x?`<div class="what">${esc((x.area?x.area+'：':'')+x.text)}</div>`:'',xi=x?esc(x.id):'',ref=x?.photo?`<div class="ph">${shot(x.photo,0,'老闆標註的位置','')}</div>`:'';
+const cam=(k,t)=>assets?`<label class="b p big">${t}<input type="file" accept="image/*" id="big-${k}-${id}-${xi}" data-shot="${k}" data-o="${id}" data-x="${xi}"></label>`:'<p>這裡無法上傳照片。</p>';
+const body={
+ask:()=>`<div class="ask">老闆有問題</div>${nm}<div class="warn">${esc(x.ask)}</div>${shotRow(x)}<button class="p big" data-a="ok" data-id="${id}" data-x="${xi}">已處理</button>`,
+ack:()=>`<div class="ask">這個工作可以嗎？</div><div class="what">${nice(o.date)} ${esc(o.time)}・要 ${esc(o.need)} 個工人</div><ol>${items(o).map(i=>`<li>${esc((i.area?i.area+'：':'')+i.text)}${i.photo?`<div class="ph">${shot(i.photo,0,'老闆標註的位置','')}</div>`:''}</li>`).join('')}</ol><button class="p big" data-a="ack" data-id="${id}">可以</button><button class="big" data-a="no" data-id="${id}">人不夠</button>`,
+short:()=>`<div class="ask">能來幾個人？</div><div class="what">需要 ${esc(o.need)} 個</div>${pad(o,'can')}<button class="big" data-a="no" data-id="">返回</button>`,
+wait:()=>`<div class="ask">已回覆老闆</div><p>${nice(o.date)} ${esc(o.time)} 到場後，再回來回報人數。</p><button class="big" data-a="early" data-id="${id}">現在就回報</button>`,
+num:()=>`<div class="ask">今天來幾個工人？</div><div class="what">需要 ${esc(o.need)} 個</div>${pad(o,'num')}`,
+before:()=>`<div class="ask">拍施工前照片</div>${nm}${ref}${cam('before','拍施工前')}${n>1?`<button class="big" data-a="skip" data-k="before" data-id="${id}" data-x="${xi}">先拍別項</button>`:''}<small>還有 ${n} 項要拍</small>`,
+after:()=>WHY===o.id+x.id?`<div class="ask">為什麼沒做完？</div>${nm}${['缺料','下雨','缺人','時間不夠','其他'].map(t=>`<button class="big" data-a="why" data-id="${id}" data-x="${xi}" data-t="${t}">${t}</button>`).join('')}<button class="big" data-a="askwhy" data-id="" data-x="">返回</button>`:`<div class="ask">做完了嗎？</div>${nm}${ref}${cam('after','做完了，拍照')}<button class="big" data-a="askwhy" data-id="${id}" data-x="${xi}">沒做完</button>${n>1?`<button class="big" data-a="skip" data-k="after" data-id="${id}" data-x="${xi}">先回報別項</button>`:''}<small>還有 ${n} 項要回報</small>`,
+end:()=>`<div class="ask">今天都回報完了</div><p>辛苦了，老闆已經看得到。</p>`};
+return `<div class="card wz"><h3>${esc(site(o.siteId))}・${esc(o.trade)}</h3><div>${esc(C.sites[o.siteId]?.addr||'')}</div>${o.note?`<div><b>注意：</b>${esc(o.note)}</div>`:''}${body[k]()}${steps(o)}</div>`};
+let WHY='';
+const shotRow=x=>x.after||x.before?`<div class="ph">${shot(x.after||x.before,0,x.after?'完工後':'施工前','')}</div>`:'';
+const form=o=>{const id=esc(o.id);return `<div class="card"><h3>${esc(site(o.siteId))}・${esc(o.trade)}・${esc(o.time)}</h3><div>${esc(C.sites[o.siteId]?.addr||'')}</div>${badge(o)}
+<div class="row"><button class="${o.status==='ack'?'p':''}" data-a="ack" data-id="${id}">收到，人數夠</button><label class="row" style="margin:0">只能到<input type="number" min="0" id="n-${id}" style="width:76px;margin:0" value="${esc(o.can??'')}">人</label><button data-a="short" data-id="${id}">回報人數不足</button></div>
+<h2>回報到場工人（需要 ${esc(o.need)} 人）</h2><div class="f2"><label>今天來幾個工人<input type="number" min="0" inputmode="numeric" id="g-${id}" value="${esc(o.got??'')}"></label><label>工人名字（可不填）<input id="m-${id}" value="${esc(names(o))}" placeholder="例如：周志偉、李文雄"></label></div><div class="row"><button class="p" data-a="roll" data-id="${id}">${o.got==null?'回報人數給老闆':'更新人數'}</button></div>
+<h2>施工項目</h2>${items(o).map((x,i)=>`<div class="item"><b>${i+1}. ${esc((x.area?x.area+'：':'')+x.text)}</b> <span class="${x.state==='done'?'ok':'hot'}">${{done:'已完工',stuck:'未完成：'+esc(x.reason)}[x.state]||''}</span>${x.ask?`<div class="warn"><b>老闆的問題：</b>${esc(x.ask)}<div class="row"><input id="y-${id}-${esc(x.id)}" aria-label="回覆老闆" placeholder="回覆老闆（可不填）" style="flex:1 1 180px;width:auto"><button class="p" data-a="fixed" data-id="${id}" data-x="${esc(x.id)}">已處理</button></div></div>`:''}${pics(x)}<div class="row">${assets?[['before','施工前'],['after','完工後']].map(([k,n])=>`<label class="b ${x[k]?'':'p'}">${x[k]?'重傳':'上傳'}${n}照片<input type="file" accept="image/*" id="${k}-${id}-${esc(x.id)}" data-shot="${k}" data-o="${id}" data-x="${esc(x.id)}"></label>`).join(''):'<small>這裡無法上傳照片。</small>'}</div><div class="row"><input id="w-${id}-${esc(x.id)}" aria-label="未完成原因" placeholder="沒做完的原因，例如：缺料" style="flex:1 1 180px;width:auto"><button data-a="stuck" data-id="${id}" data-x="${esc(x.id)}">回報未完成</button></div></div>`).join('')}${o.note?`<div class="item"><b>注意事項：</b>${esc(o.note)}</div>`:''}</div>`};
+
 const V={
 map(){const all0=day(D),cnt=k=>all0.filter(o=>lamp(o)===k).length,dr=all0.filter(o=>o.status==='draft').length,l=all0.filter(o=>!LF||lamp(o)===LF).sort((a,b)=>RK[lamp(a)]-RK[lamp(b)]||site(a.siteId).localeCompare(site(b.siteId)));
 return `<h1>${D===today()?'今日儀表板':nice(D)+'儀表板'}</h1>${dates()}${all0.length?`<div class="lights">${['r','y','g'].map(k=>`<button data-a="lf" data-k="${k}" aria-pressed="${LF===k}"><i class="lamp ${k}"></i><b>${cnt(k)}</b>${NM[k]}</button>`).join('')}</div><div class="sum"><div><b>${new Set(all0.map(o=>o.siteId)).size}</b>個工地</div><div><b>${all0.reduce((a,o)=>a+(o.got||0),0)}</b>人已到，應到 ${all0.reduce((a,o)=>a+(+o.need||0),0)} 人</div></div>`:'<p>這天還沒有派工。</p>'}
@@ -159,13 +187,12 @@ ${x.photo?`<div class="ph"><img src="${img(x.photo)}" alt="施作位置照片"><
 <button data-a="additem">再加一個項目</button>
 <h2>注意事項</h2><label class="s">安全、工具、材料（可不填）<textarea id="f-note" data-f="note">${esc(F.note)}</textarea></label></div>
 <div class="row"><button class="p" data-a="post">確認發送</button><button data-a="draft">先存草稿</button><button data-a="clear">清空重填</button></div>`},
-lead(){const ids=new Set(all('orders').map(o=>o.leadId)),w=act('workers').filter(x=>x.lead||ids.has(x.id)),l=day(D).filter(o=>o.leadId===ME&&o.status!=='draft');
-return `<h1>領班回報</h1><label style="max-width:320px">我是<select id="me">${opt(w.map(x=>[x.id,x.name]),ME,'選擇領班')}</select></label>${dates()}
-${!ME?'<p>先選擇領班，就會看到當天的派工單。</p>':l.length?'':'<p>這天沒有派給你的工作。</p>'}
-${l.map(o=>{const id=esc(o.id);return `<div class="card"><h3>${esc(site(o.siteId))}・${esc(o.trade)}・${esc(o.time)}</h3><div>${esc(C.sites[o.siteId]?.addr||'')}</div>${badge(o)}
-<div class="row"><button class="${o.status==='ack'?'p':''}" data-a="ack" data-id="${id}">收到，人數夠</button><label class="row" style="margin:0">只能到<input type="number" min="0" id="n-${id}" style="width:76px;margin:0" value="${esc(o.can??'')}">人</label><button data-a="short" data-id="${id}">回報人數不足</button></div>
-<h2>回報到場工人（需要 ${esc(o.need)} 人）</h2><div class="f2"><label>今天來幾個工人<input type="number" min="0" inputmode="numeric" id="g-${id}" value="${esc(o.got??'')}"></label><label>工人名字（可不填）<input id="m-${id}" value="${esc(names(o))}" placeholder="例如：周志偉、李文雄"></label></div><div class="row"><button class="p" data-a="roll" data-id="${id}">${o.got==null?'回報人數給老闆':'更新人數'}</button></div>
-<h2>施工項目</h2>${items(o).map((x,i)=>`<div class="item"><b>${i+1}. ${esc((x.area?x.area+'：':'')+x.text)}</b> <span class="${x.state==='done'?'ok':'hot'}">${{done:'已完工',stuck:'未完成：'+esc(x.reason)}[x.state]||''}</span>${x.ask?`<div class="warn"><b>老闆的問題：</b>${esc(x.ask)}<div class="row"><input id="y-${id}-${esc(x.id)}" aria-label="回覆老闆" placeholder="回覆老闆（可不填）" style="flex:1 1 180px;width:auto"><button class="p" data-a="fixed" data-id="${id}" data-x="${esc(x.id)}">已處理</button></div></div>`:''}${pics(x)}<div class="row">${assets?[['before','施工前'],['after','完工後']].map(([k,n])=>`<label class="b ${x[k]?'':'p'}">${x[k]?'重傳':'上傳'}${n}照片<input type="file" accept="image/*" id="${k}-${id}-${esc(x.id)}" data-shot="${k}" data-o="${id}" data-x="${esc(x.id)}"></label>`).join(''):'<small>這裡無法上傳照片。</small>'}</div><div class="row"><input id="w-${id}-${esc(x.id)}" aria-label="未完成原因" placeholder="沒做完的原因，例如：缺料" style="flex:1 1 180px;width:auto"><button data-a="stuck" data-id="${id}" data-x="${esc(x.id)}">回報未完成</button></div></div>`).join('')}${o.note?`<div class="item"><b>注意事項：</b>${esc(o.note)}</div>`:''}</div>`}).join('')}`},
+lead(){const ids=new Set(all('orders').map(o=>o.leadId)),w=act('workers').filter(x=>x.lead||ids.has(x.id)),l=day(D).filter(o=>o.leadId===ME&&o.status!=='draft').sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));
+if(!ME||!C.workers[ME])return `<h1>你是哪位領班？</h1><div class="wz">${w.map(x=>`<button class="big" data-a="iam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')||'<p>還沒有領班資料，請到「資料」新增。</p>'}</div>`;
+const o=l.find(x=>x.id===OP)||l.find(x=>step(x)[0]!=='end')||l[0];
+return `<h1>${esc(who(ME))}</h1><div class="row"><button data-a="iam" data-id="">換人</button></div>${dates()}
+${l.length>1?`<div class="row">${l.map(x=>`<button data-a="pick" data-id="${esc(x.id)}" class="${x===o?'p':''}" aria-pressed="${x===o}">${esc(site(x.siteId))}${step(x)[0]==='end'?'（完成）':''}</button>`).join('')}</div>`:''}
+${o?wizard(o)+`<div class="wz row"><button data-a="more" data-id="${esc(o.id)}">${MORE===o.id?'收起':'修改已回報的資料'}</button></div>${MORE===o.id?form(o):''}`:'<p class="ask">這天沒有派給你的工作</p>'}`},
 search(){return `<h1>搜尋派工紀錄</h1><label>工地、工種、領班、工人或施工項目<input id="q" type="search" value="${esc(Q.q)}" placeholder="例如：陳俊傑"></label><div class="f2" style="margin-top:12px"><label>從<input type="date" id="qa" value="${Q.a}"></label><label>到<input type="date" id="qb" value="${Q.b}"></label></div><div id="res" style="margin-top:18px">${res()}</div>`},
 setup(){const e=E||{},z=e.k==='sites'?e:{};return `<h1>工地與領班</h1><p>工地完工或領班離開時，改成停用。舊紀錄仍然查得到。</p>
 <div class="card"><h3>${e.k==='sites'?'修改工地':'新增工地'}</h3><div class="f2"><label>工地名稱<input id="s-name" value="${esc(e.k==='sites'?e.name:'')}"></label><label>地址<input id="s-addr" value="${esc(z.addr)}"></label></div>
@@ -232,6 +259,12 @@ $('phOk').onclick=async()=>{const b=$('phOk');b.disabled=true;b.textContent='上
 
 const wipe=()=>{for(const i in T)if(/^[sw]-/.test(i))delete T[i]};
 const A={
+iam:b=>{ME=b.dataset.id;OP=MORE=NO=WHY='';try{localStorage.setItem('lead',ME)}catch{}draw(true)},pick:b=>{OP=b.dataset.id;MORE=NO=WHY='';draw(true)},more:b=>{MORE=MORE===b.dataset.id?'':b.dataset.id;draw(true)},
+no:b=>{NO=b.dataset.id;draw(true)},early:b=>{SK[b.dataset.id]=1;draw(true)},skip:b=>{SK[b.dataset.k+b.dataset.id+b.dataset.x]=Date.now();draw(true)},askwhy:b=>{WHY=b.dataset.id+b.dataset.x;draw(true)},
+can:async b=>{if(await save(()=>db.doc('orders/'+b.dataset.id).update({status:'short',can:+b.dataset.n}),'已告訴老闆人不夠')){NO='';draw(true)}},
+num:b=>save(()=>db.doc('orders/'+b.dataset.id).update({got:+b.dataset.n,names:'',att:{},attAt:Date.now()}),`已回報老闆，到場 ${b.dataset.n} 人`),
+why:async b=>{const{id,x,t}=b.dataset;if(await save(()=>db.doc('orders/'+id).update({items:{[x]:{state:'stuck',reason:t}}}),'已告訴老闆：'+t)){WHY='';draw(true)}},
+ok:b=>save(()=>db.doc('orders/'+b.dataset.id).update({items:{[b.dataset.x]:{ask:'',reply:'已處理'}}}),'已回覆老闆'),
 lf:b=>{LF=LF===b.dataset.k?'':b.dataset.k;draw(true)},
 day:b=>{D=at(D,+b.dataset.n);draw(true)},now:()=>{D=today();draw(true)},
 additem:()=>{F.items.push(blank().items[0]);draw(true);$('a-'+F.items.at(-1).id).focus()},rmitem:b=>{F.items.splice(+b.dataset.i,1);draw(true)},
@@ -261,7 +294,6 @@ v.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.f)F[d.f]=t.valu
 v.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 if(t.id==='day'){if(t.value){D=t.value;draw(true)}}
 else if(t.id==='qa'||t.id==='qb'){if(t.value){Q[t.id[1]]=t.value;$('res').innerHTML=res()}}
-else if(t.id==='me'){ME=t.value;try{localStorage.setItem('lead',ME)}catch{}draw(true)}
 else if(d.f==='siteId'){const l=all('orders').filter(o=>o.siteId===F.siteId&&o.status!=='draft').sort((a,b)=>b.date.localeCompare(a.date))[0];if(l){F.trade||=l.trade;F.leadId||=l.leadId;F.need||=l.need}draw(true)}
 else if(d.f==='date')draw(true)
 else if(d.photo&&t.files[0]){const x=F.items[+d.photo];try{await open(t.files[0]);setM('draw');$('tx').value='';cb=id=>{x.photo=id;draw(true)};$('dlg').showModal()}catch{say('這個檔案無法當照片開啟')}t.value=''}
